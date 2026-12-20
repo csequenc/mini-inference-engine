@@ -2,6 +2,13 @@ import time
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
+from engine.schemas import (
+    InferenceRequest,
+    InferenceResponse,
+    InferenceMetrics
+)
+
+
 
 class InferenceRunner:
 
@@ -20,12 +27,12 @@ class InferenceRunner:
         
         
     @torch.inference_mode()
-    def generate(self, prompt: str, max_new_tokens: int = 50) -> str:
+    def generate(self, request: InferenceRequest) -> InferenceResponse:
 
         request_start = time.perf_counter()
 
         messages = [
-            {"role": "user", "content": prompt}
+            {"role": "user", "content": request.prompt}
         ]
 
         inputs = self.tokenizer.apply_chat_template(
@@ -40,7 +47,7 @@ class InferenceRunner:
 
         outputs = self.model.generate(
             **inputs,
-            max_new_tokens=max_new_tokens,
+            max_new_tokens=request.max_new_tokens,
             do_sample=False
         )
 
@@ -67,4 +74,15 @@ class InferenceRunner:
         print(f"Generation latency: {generation_latency:.4f} s")
         print(f"Total latency: {total_latency:.4f} s")
         print(f"Throughput: {throughput:.2f} tokens/s")
-        return response
+        metrics = InferenceMetrics(
+            input_tokens=input_length,
+            output_tokens=output_tokens,
+            generation_latency=generation_latency,
+            total_latency=total_latency,
+            throughput=throughput
+        )
+        return InferenceResponse(
+            request_id=request.request_id,
+            text=response,
+            metrics=metrics
+        )
