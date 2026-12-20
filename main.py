@@ -8,16 +8,12 @@ if __name__ == "__main__":
         device="cpu"
     )
 
-    prompt = ["The capital of India is","The capital of France is",]
-    
-    for p in prompt:
-        print("Prompt:", p)
-        print("Response:", runner.generate(p, max_new_tokens=30))
+    prompt = "Explain how artificial intelligence works."
 
-    # response = runner.generate(
-    #     prompt,
-    #     max_new_tokens=30
-    # )
-
-    # print("Prompt:", prompt)
-    # print("Response:", response)
+    for budget in [10, 30, 60]:
+        print(f"\nToken budget: {budget}")
+        response = runner.generate(
+            prompt,
+            max_new_tokens=budget
+        )
+        print("Response:", response)

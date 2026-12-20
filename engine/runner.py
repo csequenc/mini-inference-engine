@@ -1,3 +1,4 @@
+import time
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
@@ -21,6 +22,8 @@ class InferenceRunner:
     @torch.inference_mode()
     def generate(self, prompt: str, max_new_tokens: int = 50) -> str:
 
+        request_start = time.perf_counter()
+
         messages = [
             {"role": "user", "content": prompt}
         ]
@@ -33,17 +36,35 @@ class InferenceRunner:
             return_tensors="pt"
         ).to(self.device)
 
+        generation_start = time.perf_counter()
+
         outputs = self.model.generate(
             **inputs,
             max_new_tokens=max_new_tokens,
             do_sample=False
         )
 
-        input_length = inputs["input_ids"].shape[1]
+        generation_end = time.perf_counter()
 
+        input_length = inputs["input_ids"].shape[1]
         generated_tokens = outputs[0, input_length:]
 
-        return self.tokenizer.decode(
+        response = self.tokenizer.decode(
             generated_tokens,
             skip_special_tokens=True
         )
+
+        request_end = time.perf_counter()
+
+        generation_latency = generation_end - generation_start
+        total_latency = request_end - request_start
+        output_tokens = len(generated_tokens)
+
+        throughput = output_tokens / generation_latency
+
+        print(f"Input tokens: {input_length}")
+        print(f"Output tokens: {output_tokens}")
+        print(f"Generation latency: {generation_latency:.4f} s")
+        print(f"Total latency: {total_latency:.4f} s")
+        print(f"Throughput: {throughput:.2f} tokens/s")
+        return response
