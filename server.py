@@ -1,4 +1,5 @@
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from contextlib import asynccontextmanager
 from engine.runner import InferenceRunner
@@ -40,6 +41,7 @@ def health():
     logger.info("Health check requested")
     return {"status": "ok"}
 
+
 @app.post("/generate")
 def generate(body: GenerateRequest):
 
@@ -75,3 +77,17 @@ def generate(body: GenerateRequest):
     )
 
     return result
+
+@app.post("/generate/stream")
+def generate_stream(body: GenerateRequest):
+
+    request = InferenceRequest(
+        prompt=body.prompt,
+        max_new_tokens=body.max_new_tokens
+    )
+
+    return StreamingResponse(
+        app.state.runner.stream_generate(request),
+        media_type="text/plain"
+    )
+    
