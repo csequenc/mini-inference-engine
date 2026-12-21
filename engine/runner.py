@@ -1,11 +1,12 @@
 import time
 import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer, TextStreamer
+from transformers import AutoModelForCausalLM, AutoTokenizer, TextIteratorStreamer
 from engine.schemas import (
     InferenceRequest,
     InferenceResponse,
     InferenceMetrics
 )
+from threading import Thread
 
 
 
@@ -86,8 +87,9 @@ class InferenceRunner:
             metrics=metrics
         )
         
-    @torch.inference_mode()
-    def stream_to_terminal(self, request: InferenceRequest):
+    
+    
+    def stream_generate(self, request: InferenceRequest):
 
         messages = [
             {"role": "user", "content": request.prompt}
@@ -101,15 +103,28 @@ class InferenceRunner:
             return_tensors="pt"
         ).to(self.device)
 
-        streamer = TextStreamer(
+        streamer = TextIteratorStreamer(
             self.tokenizer,
             skip_prompt=True,
             skip_special_tokens=True
         )
 
-        self.model.generate(
+        generation_kwargs = {
             **inputs,
-            max_new_tokens=request.max_new_tokens,
-            do_sample=False,
-            streamer=streamer
-        )
+            "max_new_tokens": request.max_new_tokens,
+            "do_sample": False,
+            "streamer": streamer
+        }
+
+        @torch.inference_mode()
+        def run_generation():
+            self.model.generate(**generation_kwargs)
+
+        thread = Thread(target=run_generation)
+
+        thread.start()
+
+        for chunk in streamer:
+            yield chunk
+
+        thread.join()
