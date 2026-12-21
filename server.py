@@ -3,6 +3,14 @@ from pydantic import BaseModel, Field
 from contextlib import asynccontextmanager
 from engine.runner import InferenceRunner
 from engine.schemas import InferenceRequest
+import logging
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s | %(levelname)s | %(name)s | %(message)s"
+)
+
+logger = logging.getLogger(__name__)
 
 class GenerateRequest(BaseModel):
     prompt: str = Field(min_length=1)
@@ -29,6 +37,7 @@ app = FastAPI(lifespan=lifespan)
 
 @app.get("/health")
 def health():
+    logger.info("Health check requested")
     return {"status": "ok"}
 
 @app.post("/generate")
@@ -39,6 +48,16 @@ def generate(body: GenerateRequest):
         max_new_tokens=body.max_new_tokens
     )
 
+    logger.info(
+        f"Request received: {request.request_id}"
+    )
+
     result = app.state.runner.generate(request)
+
+    logger.info(
+        f"Request completed: {request.request_id} | "
+        f"Latency: {result.metrics.total_latency:.3f}s | "
+        f"Output tokens: {result.metrics.output_tokens}"
+    )
 
     return result
