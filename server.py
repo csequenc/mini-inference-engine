@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 from contextlib import asynccontextmanager
 from engine.runner import InferenceRunner
@@ -52,7 +52,21 @@ def generate(body: GenerateRequest):
         f"Request received: {request.request_id}"
     )
 
-    result = app.state.runner.generate(request)
+    try:
+        result = app.state.runner.generate(request)
+
+    except Exception:
+        logger.exception(
+            f"Request failed: {request.request_id}"
+        )
+
+        raise HTTPException(
+            status_code=500,
+            detail={
+                "message": "Inference failed",
+                "request_id": request.request_id
+            }
+        )
 
     logger.info(
         f"Request completed: {request.request_id} | "
