@@ -99,7 +99,7 @@ class InferenceRunner:
         
         
 
-    def stream_generate(self, request: InferenceRequest):
+    def stream_generate(self,request: InferenceRequest,on_complete=None):
 
         request_start = time.perf_counter()
 
@@ -206,4 +206,5 @@ class InferenceRunner:
             total_latency=request_end - request_start
         )
 
-        print(metrics)
+        if on_complete is not None:
+            on_complete(metrics)
