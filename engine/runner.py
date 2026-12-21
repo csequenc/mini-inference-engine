@@ -93,6 +93,8 @@ class InferenceRunner:
         
         request_start = time.perf_counter()
         first_chunk_time = None
+        previous_chunk_time = None
+        inter_chunk_latencies = []
 
         messages = [
             {"role": "user", "content": request.prompt}
@@ -134,14 +136,25 @@ class InferenceRunner:
         thread.start()
 
         for chunk in streamer:
+
             if not chunk:
                 continue
 
+            current_time = time.perf_counter()
+
             if first_chunk_time is None:
-                first_chunk_time = time.perf_counter()
+                first_chunk_time = current_time
+
+            if previous_chunk_time is not None:
+                latency = current_time - previous_chunk_time
+                inter_chunk_latencies.append(latency)
+
+            previous_chunk_time = current_time
 
             yield chunk
 
+       
+       
         thread.join()
 
         if errors:
@@ -149,5 +162,13 @@ class InferenceRunner:
         
         if first_chunk_time is not None:
             ttfc = first_chunk_time - request_start
-
         print(f"\nTime to first chunk: {ttfc:.4f}s")
+        
+        if inter_chunk_latencies:
+
+            avg_icl = (
+                sum(inter_chunk_latencies)/ len(inter_chunk_latencies)
+            )
+        print(f"Average ICL: {avg_icl * 1000:.3f} ms")
+        print(f"Maximum ICL: {max(inter_chunk_latencies) * 1000:.3f} ms")
+        print(f"Total chunks: {len(inter_chunk_latencies) + 1}")
