@@ -90,6 +90,9 @@ class InferenceRunner:
     
     
     def stream_generate(self, request: InferenceRequest):
+        
+        request_start = time.perf_counter()
+        first_chunk_time = None
 
         messages = [
             {"role": "user", "content": request.prompt}
@@ -131,9 +134,20 @@ class InferenceRunner:
         thread.start()
 
         for chunk in streamer:
+            if not chunk:
+                continue
+
+            if first_chunk_time is None:
+                first_chunk_time = time.perf_counter()
+
             yield chunk
 
         thread.join()
 
         if errors:
             raise RuntimeError("Streaming generation failed") from errors[0]
+        
+        if first_chunk_time is not None:
+            ttfc = first_chunk_time - request_start
+
+        print(f"\nTime to first chunk: {ttfc:.4f}s")
