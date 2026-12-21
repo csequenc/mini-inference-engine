@@ -1,7 +1,6 @@
 import time
 import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer
-
+from transformers import AutoModelForCausalLM, AutoTokenizer, TextStreamer
 from engine.schemas import (
     InferenceRequest,
     InferenceResponse,
@@ -85,4 +84,32 @@ class InferenceRunner:
             request_id=request.request_id,
             text=response,
             metrics=metrics
+        )
+        
+    @torch.inference_mode()
+    def stream_to_terminal(self, request: InferenceRequest):
+
+        messages = [
+            {"role": "user", "content": request.prompt}
+        ]
+
+        inputs = self.tokenizer.apply_chat_template(
+            messages,
+            tokenize=True,
+            add_generation_prompt=True,
+            return_dict=True,
+            return_tensors="pt"
+        ).to(self.device)
+
+        streamer = TextStreamer(
+            self.tokenizer,
+            skip_prompt=True,
+            skip_special_tokens=True
+        )
+
+        self.model.generate(
+            **inputs,
+            max_new_tokens=request.max_new_tokens,
+            do_sample=False,
+            streamer=streamer
         )
