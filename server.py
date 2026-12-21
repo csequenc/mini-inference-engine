@@ -78,6 +78,15 @@ def generate(body: GenerateRequest):
 
     return result
 
+def log_streaming_metrics(metrics):
+    logger.info(
+        f"Streaming completed: {metrics.request_id} | "
+        f"TTFC: {metrics.time_to_first_chunk} | "
+        f"Avg ICL: {metrics.average_icl} | "
+        f"Chunks: {metrics.total_chunks} | "
+        f"Latency: {metrics.total_latency:.3f}s"
+    )
+
 @app.post("/generate/stream")
 def generate_stream(body: GenerateRequest):
 
@@ -86,8 +95,13 @@ def generate_stream(body: GenerateRequest):
         max_new_tokens=body.max_new_tokens
     )
 
+    logger.info(f"Streaming request received: {request.request_id}")
+
     return StreamingResponse(
-        app.state.runner.stream_generate(request),
+        app.state.runner.stream_generate(
+            request,
+            on_complete=log_streaming_metrics
+        ),
         media_type="text/plain"
     )
     
