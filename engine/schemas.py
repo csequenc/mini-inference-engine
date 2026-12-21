@@ -26,3 +26,12 @@ class InferenceResponse:
     request_id: str
     text: str
     metrics: InferenceMetrics
+    
+@dataclass
+class StreamingMetrics:
+    request_id: str
+    time_to_first_chunk: float | None
+    average_icl: float | None
+    maximum_icl: float | None
+    total_chunks: int
+    total_latency: float
