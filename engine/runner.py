@@ -115,16 +115,25 @@ class InferenceRunner:
             "do_sample": False,
             "streamer": streamer
         }
+        
+        errors = []
 
         @torch.inference_mode()
         def run_generation():
-            self.model.generate(**generation_kwargs)
+            try:
+                self.model.generate(**generation_kwargs)
+
+            except Exception as exc:
+                errors.append(exc)
+                streamer.end()
 
         thread = Thread(target=run_generation)
-
         thread.start()
 
         for chunk in streamer:
             yield chunk
 
         thread.join()
+
+        if errors:
+            raise RuntimeError("Streaming generation failed") from errors[0]
