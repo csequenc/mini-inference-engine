@@ -91,5 +91,24 @@ class InferenceEngine:
 
         if self.worker is not None:
             self.worker.join()
+            
+    
+    
+    def generate(self, request: InferenceRequest, timeout=30):
+
+        if not self.running:
+            raise RuntimeError("Engine is not running")
+
+        state = self.submit(request)
+
+        finished = state.done_event.wait(timeout=timeout)
+
+        if not finished:
+            raise TimeoutError("Request timed out")
+
+        if state.error is not None:
+            raise state.error
+
+        return state.response
     
     

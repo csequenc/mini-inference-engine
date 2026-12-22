@@ -1,5 +1,3 @@
-import time
-
 from engine.core import InferenceEngine
 from engine.schemas import InferenceRequest
 
@@ -11,24 +9,15 @@ engine = InferenceEngine(
 engine.start()
 
 try:
-    for i in range(3):
+    request = InferenceRequest(
+        prompt="Explain artificial intelligence",
+        max_new_tokens=50
+    )
 
-        request = InferenceRequest(
-            prompt=f"Explain artificial intelligence in {i+1} sentences",
-            max_new_tokens=50
-        )
+    response = engine.generate(request)
 
-        engine.submit(request)
-
-        print("Submitted:", request.request_id)
-
-    for i in range(15):
-
-        print("Main thread working:", i)
-
-        time.sleep(1)
+    print(response.text)
+    print(response.metrics)
 
 finally:
     engine.stop()
-
-print("Engine stopped")
