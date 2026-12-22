@@ -24,9 +24,9 @@ class InferenceEngine:
     
     
     
-    def step(self):
+    def step(self,block=False):
 
-        state = self.scheduler.schedule()
+        state = self.scheduler.schedule(block=block)
 
         if state is None:
             return None
@@ -54,20 +54,19 @@ class InferenceEngine:
     
     def _worker_loop(self):
 
-        while self.running:
+        while True:
 
             try:
-                response = self.step()
+                response = self.step(block=True)
 
             except Exception as exc:
                 print("Request failed:", exc)
                 continue
 
             if response is None:
-                time.sleep(0.01)
+                break
 
-            else:
-                print("Completed:", response.request_id)
+            print("Completed:", response.request_id)
                 
     
     
@@ -88,6 +87,8 @@ class InferenceEngine:
     def stop(self):
 
         self.running = False
+        
+        self.scheduler.close()
 
         if self.worker is not None:
             self.worker.join()

@@ -8,16 +8,25 @@ engine = InferenceEngine(
 
 engine.start()
 
+states = []
+
 try:
-    request = InferenceRequest(
-        prompt="Explain artificial intelligence",
-        max_new_tokens=50
-    )
+    for i in range(3):
 
-    response = engine.generate(request)
+        request = InferenceRequest(
+            prompt=f"Explain AI in {i+1} sentences",
+            max_new_tokens=30
+        )
 
-    print(response.text)
-    print(response.metrics)
+        states.append(engine.submit(request))
+
+    print("All requests submitted")
 
 finally:
+    print("Stopping engine...")
     engine.stop()
+
+for state in states:
+    print(state.status.value)
+
+print("Engine stopped")

@@ -6,7 +6,7 @@ from engine.schemas import (
     RequestState,
     RequestStatus
 )
-from threading import Lock
+from threading import Lock, Condition
 
 class Scheduler:
 
@@ -17,10 +17,18 @@ class Scheduler:
         self.requests = {}
         
         self.lock = Lock()  
+        
+        self.condition = Condition(self.lock)
+        
+        self.closed = False
+        
 
     def submit(self, request: InferenceRequest):
 
-        with self.lock:
+        with self.condition:
+            
+            if self.closed:
+                raise RuntimeError("Scheduler is closed")
             
             if request.request_id in self.requests:
                 raise ValueError("Duplicate request ID")
@@ -30,13 +38,19 @@ class Scheduler:
             self.requests[request.request_id] = state
 
             self.waiting_queue.append(request.request_id)
+            
+            self.condition.notify()
 
             return state
 
     
-    def schedule(self):
+    def schedule(self, block=False):
 
-        with self.lock:
+        with self.condition:
+
+            while block and not self.waiting_queue and not self.closed:
+
+                self.condition.wait()
 
             if not self.waiting_queue:
                 return None
@@ -79,3 +93,12 @@ class Scheduler:
             state.status = RequestStatus.FAILED
 
             state.end_time = time.perf_counter()
+            
+    
+    def close(self):
+
+        with self.condition:
+
+            self.closed = True
+
+            self.condition.notify_all()
