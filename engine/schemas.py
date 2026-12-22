@@ -1,5 +1,7 @@
 from dataclasses import dataclass, field
 from uuid import uuid4
+from enum import Enum
+import time
 
 
 @dataclass
@@ -35,3 +37,21 @@ class StreamingMetrics:
     maximum_icl: float | None
     total_chunks: int
     total_latency: float
+    
+class RequestStatus(str, Enum):
+
+    WAITING = "waiting"
+    RUNNING = "running"
+    COMPLETED = "completed"
+    FAILED = "failed"
+    CANCELLED = "cancelled"
+    
+@dataclass
+class RequestState:
+    request: InferenceRequest
+    status: RequestStatus = RequestStatus.WAITING
+    arrival_time: float = field(
+        default_factory=time.perf_counter
+    )
+    start_time: float | None = None
+    end_time: float | None = None
