@@ -1,3 +1,6 @@
+import time
+from threading import Thread
+
 from engine.core import InferenceEngine
 from engine.schemas import InferenceRequest
 
@@ -8,25 +11,53 @@ engine = InferenceEngine(
 
 engine.start()
 
-states = []
+
+def simulate_user(user_id, prompt):
+
+    request = InferenceRequest(
+        prompt=prompt,
+        max_new_tokens=30
+    )
+
+    start = time.perf_counter()
+
+    print(f"User {user_id}: Request submitted")
+
+    try:
+        response = engine.generate(request)
+
+        latency = time.perf_counter() - start
+
+        assert response.request_id == request.request_id
+
+        print(f"User {user_id}: {response.text}")
+        print(f"User {user_id}: Latency {latency:.2f}s")
+
+    except Exception as exc:
+        print(f"User {user_id}: Failed - {exc}")
+
+
+threads = [
+    Thread(
+        target=simulate_user,
+        args=(1, "What is artificial intelligence?")
+    ),
+    Thread(
+        target=simulate_user,
+        args=(2, "What is machine learning?")
+    ),
+    Thread(
+        target=simulate_user,
+        args=(3, "What is deep learning?")
+    )
+]
 
 try:
-    for i in range(3):
+    for thread in threads:
+        thread.start()
 
-        request = InferenceRequest(
-            prompt=f"Explain AI in {i+1} sentences",
-            max_new_tokens=30
-        )
-
-        states.append(engine.submit(request))
-
-    print("All requests submitted")
+    for thread in threads:
+        thread.join()
 
 finally:
-    print("Stopping engine...")
     engine.stop()
-
-for state in states:
-    print(state.status.value)
-
-print("Engine stopped")
