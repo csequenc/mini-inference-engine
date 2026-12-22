@@ -3,23 +3,13 @@ from engine.schemas import InferenceRequest
 
 scheduler = Scheduler()
 
-for prompt in ["Request A", "Request B", "Request C"]:
+request = InferenceRequest(prompt="What is AI?")
 
-    request = InferenceRequest(prompt=prompt)
+state = scheduler.submit(request)
+print(state.status.value)
 
-    scheduler.submit(request)
+state = scheduler.schedule()
+print(state.status.value)
 
-print("Waiting requests:", len(scheduler.waiting_queue))
-
-for _ in range(3):
-
-    state = scheduler.schedule()
-
-    print(
-        state.request.prompt,
-        state.status.value
-    )
-
-print("Waiting requests:", len(scheduler.waiting_queue))
-
-print(scheduler.schedule())
+scheduler.complete(request.request_id)
+print(state.status.value)
