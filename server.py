@@ -2,6 +2,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from contextlib import asynccontextmanager
+from engine.core import InferenceEngine
 from engine.runner import InferenceRunner
 from engine.schemas import InferenceRequest
 import logging
@@ -24,14 +25,19 @@ class GenerateRequest(BaseModel):
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
-    app.state.runner = InferenceRunner(
+    app.state.engine = InferenceEngine(
         model_name="HuggingFaceTB/SmolLM2-135M-Instruct",
         device="cpu"
     )
 
-    yield
+    app.state.engine.start()
 
-    del app.state.runner
+    try:
+        yield
+
+    finally:
+        app.state.engine.stop()
+        del app.state.engine
 
 
 app = FastAPI(lifespan=lifespan)
@@ -55,7 +61,7 @@ def generate(body: GenerateRequest):
     )
 
     try:
-        result = app.state.runner.generate(request)
+        result = app.state.engine.generate(request)
 
     except Exception:
         logger.exception(
