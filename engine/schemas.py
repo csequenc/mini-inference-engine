@@ -3,6 +3,7 @@ from uuid import uuid4
 from enum import Enum
 import time
 from __future__ import annotations
+from threading import Event
 
 
 @dataclass
@@ -57,5 +58,7 @@ class RequestState:
 
     response: InferenceResponse | None = None
     error: Exception | None = None
+    
+    done_event: Event = field(default_factory=Event)
     
     

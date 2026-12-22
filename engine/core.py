@@ -36,6 +36,10 @@ class InferenceEngine:
 
             state.response = response
 
+            self.scheduler.complete(state.request.request_id)
+
+            return response
+
         except Exception as exc:
 
             state.error = exc
@@ -44,9 +48,8 @@ class InferenceEngine:
 
             raise
 
-        self.scheduler.complete(state.request.request_id)
-
-        return response
+        finally:
+            state.done_event.set()
     
     
     def _worker_loop(self):
