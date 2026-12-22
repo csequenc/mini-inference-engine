@@ -34,8 +34,14 @@ class InferenceEngine:
         try:
             response = self.runner.generate(state.request)
 
-        except Exception:
+            state.response = response
+
+        except Exception as exc:
+
+            state.error = exc
+
             self.scheduler.fail(state.request.request_id)
+
             raise
 
         self.scheduler.complete(state.request.request_id)

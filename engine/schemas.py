@@ -2,6 +2,7 @@ from dataclasses import dataclass, field
 from uuid import uuid4
 from enum import Enum
 import time
+from __future__ import annotations
 
 
 @dataclass
@@ -50,8 +51,11 @@ class RequestStatus(str, Enum):
 class RequestState:
     request: InferenceRequest
     status: RequestStatus = RequestStatus.WAITING
-    arrival_time: float = field(
-        default_factory=time.perf_counter
-    )
+    arrival_time: float = field(default_factory=time.perf_counter)
     start_time: float | None = None
     end_time: float | None = None
+
+    response: InferenceResponse | None = None
+    error: Exception | None = None
+    
+    
