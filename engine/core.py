@@ -1,6 +1,8 @@
 from engine.runner import InferenceRunner
 from engine.scheduler import Scheduler
 from engine.schemas import InferenceRequest
+import time
+from threading import Thread
 
 
 class InferenceEngine:
@@ -11,9 +13,16 @@ class InferenceEngine:
 
         self.scheduler = Scheduler()
         
+        self.running = False
+        self.worker = None
+        
+    
+    
     def submit(self, request: InferenceRequest):
 
         return self.scheduler.submit(request)
+    
+    
     
     def step(self):
 
@@ -32,5 +41,46 @@ class InferenceEngine:
         self.scheduler.complete(state.request.request_id)
 
         return response
+    
+    
+    def _worker_loop(self):
+
+        while self.running:
+
+            try:
+                response = self.step()
+
+            except Exception as exc:
+                print("Request failed:", exc)
+                continue
+
+            if response is None:
+                time.sleep(0.01)
+
+            else:
+                print("Completed:", response.request_id)
+                
+    
+    
+    def start(self):
+
+        if self.running:
+            return
+
+        self.running = True
+
+        self.worker = Thread(
+            target=self._worker_loop
+        )
+
+        self.worker.start()
+        
+    
+    def stop(self):
+
+        self.running = False
+
+        if self.worker is not None:
+            self.worker.join()
     
     

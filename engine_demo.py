@@ -1,3 +1,5 @@
+import time
+
 from engine.core import InferenceEngine
 from engine.schemas import InferenceRequest
 
@@ -6,35 +8,27 @@ engine = InferenceEngine(
     device="cpu"
 )
 
-prompts = [
-    "What is artificial intelligence?",
-    "Explain machine learning",
-    "What is deep learning?"
-]
+engine.start()
 
-states = []
+try:
+    for i in range(3):
 
-for prompt in prompts:
+        request = InferenceRequest(
+            prompt=f"Explain artificial intelligence in {i+1} sentences",
+            max_new_tokens=50
+        )
 
-    request = InferenceRequest(
-        prompt=prompt,
-        max_new_tokens=30
-    )
+        engine.submit(request)
 
-    state = engine.submit(request)
+        print("Submitted:", request.request_id)
 
-    states.append(state)
+    for i in range(15):
 
-while engine.scheduler.waiting_queue:
+        print("Main thread working:", i)
 
-    response = engine.step()
+        time.sleep(1)
 
-    print("Response:", response.text)
+finally:
+    engine.stop()
 
-for state in states:
-
-    print("\nPrompt:", state.request.prompt)
-    print("Status:", state.status.value)
-    print("Queue latency:", state.start_time - state.arrival_time)
-    print("Execution latency:", state.end_time - state.start_time)
-    print("Total latency:", state.end_time - state.arrival_time)
+print("Engine stopped")
