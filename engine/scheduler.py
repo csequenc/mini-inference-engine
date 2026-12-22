@@ -1,5 +1,4 @@
 import time
-
 from collections import deque
 
 from engine.schemas import (
@@ -7,6 +6,7 @@ from engine.schemas import (
     RequestState,
     RequestStatus
 )
+from threading import Lock
 
 class Scheduler:
 
@@ -15,54 +15,67 @@ class Scheduler:
         self.waiting_queue = deque()
 
         self.requests = {}
+        
+        self.lock = Lock()  
 
     def submit(self, request: InferenceRequest):
 
-        if request.request_id in self.requests:
-            raise ValueError("Duplicate request ID")
+        with self.lock:
+            
+            if request.request_id in self.requests:
+                raise ValueError("Duplicate request ID")
 
-        state = RequestState(request=request)
+            state = RequestState(request=request)
 
-        self.requests[request.request_id] = state
+            self.requests[request.request_id] = state
 
-        self.waiting_queue.append(request.request_id)
+            self.waiting_queue.append(request.request_id)
 
-        return state
+            return state
 
+    
     def schedule(self):
 
-        if not self.waiting_queue:
-            return None
+        with self.lock:
 
-        request_id = self.waiting_queue.popleft()
+            if not self.waiting_queue:
+                return None
 
-        state = self.requests[request_id]
+            request_id = self.waiting_queue.popleft()
 
-        state.status = RequestStatus.RUNNING
+            state = self.requests[request_id]
 
-        state.start_time = time.perf_counter()
+            state.status = RequestStatus.RUNNING
 
-        return state
+            state.start_time = time.perf_counter()
+
+            return state
+    
+
     
     def complete(self, request_id: str):
 
-        state = self.requests[request_id]
+        with self.lock:
 
-        if state.status != RequestStatus.RUNNING:
-            raise ValueError("Request is not running")
+            state = self.requests[request_id]
 
-        state.status = RequestStatus.COMPLETED
+            if state.status != RequestStatus.RUNNING:
+                raise ValueError("Request is not running")
 
-        state.end_time = time.perf_counter()
+            state.status = RequestStatus.COMPLETED
+
+            state.end_time = time.perf_counter()
 
 
+    
     def fail(self, request_id: str):
 
-        state = self.requests[request_id]
+        with self.lock:
+            state = self.requests[request_id]
 
-        if state.status != RequestStatus.RUNNING:
-            raise ValueError("Request is not running")
+            if state.status != RequestStatus.RUNNING:
+                raise ValueError("Request is not running")
 
-        state.status = RequestStatus.FAILED
+            state.status = RequestStatus.FAILED
 
-        state.end_time = time.perf_counter()
+            state.end_time = time.perf_counter()
