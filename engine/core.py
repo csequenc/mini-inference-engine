@@ -32,8 +32,10 @@ class InferenceEngine:
             return None
 
         try:
-            response = self.runner.generate(state.request)
-
+            response = self.runner.generate(
+            state.request,
+            cancel_event=state.cancel_event
+        )
             state.response = response
 
             self.scheduler.complete(state.request.request_id)

@@ -6,15 +6,17 @@ from transformers import (
     AutoTokenizer,
     AutoModelForCausalLM,
     TextStreamer,
-    TextIteratorStreamer
+    TextIteratorStreamer,
+    StoppingCriteria,
+    StoppingCriteriaList
 )
-
 from engine.schemas import (
     InferenceRequest,
     InferenceResponse,
     InferenceMetrics,
     StreamingMetrics
 )
+from threading import Event
 
 
 class InferenceRunner:
@@ -34,9 +36,7 @@ class InferenceRunner:
         self.model.eval()
 
     @torch.inference_mode()
-    def generate(
-        self, request: InferenceRequest
-    ) -> InferenceResponse:
+    def generate(self,request: InferenceRequest,cancel_event: Event | None = None) -> InferenceResponse:
 
         request_start = time.perf_counter()
 
@@ -53,11 +53,19 @@ class InferenceRunner:
         ).to(self.device)
 
         generation_start = time.perf_counter()
+        
+        stopping_criteria = StoppingCriteriaList()
+
+        if cancel_event is not None:
+            stopping_criteria.append(
+                CancellationCriteria(cancel_event)
+            )
 
         outputs = self.model.generate(
             **inputs,
             max_new_tokens=request.max_new_tokens,
-            do_sample=False
+            do_sample=False,
+            stopping_criteria=stopping_criteria
         )
 
         generation_end = time.perf_counter()
@@ -208,3 +216,12 @@ class InferenceRunner:
 
         if on_complete is not None:
             on_complete(metrics)
+            
+
+class CancellationCriteria(StoppingCriteria):
+
+    def __init__(self, cancel_event: Event):
+        self.cancel_event = cancel_event
+
+    def __call__(self, input_ids, scores, **kwargs):
+        return self.cancel_event.is_set()

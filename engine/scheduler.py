@@ -76,7 +76,12 @@ class Scheduler:
             if state.status != RequestStatus.RUNNING:
                 raise ValueError("Request is not running")
 
-            state.status = RequestStatus.COMPLETED
+            if state.cancel_event.is_set():
+                state.status = RequestStatus.CANCELLED
+                state.response = None
+
+            else:
+                state.status = RequestStatus.COMPLETED
 
             state.end_time = time.perf_counter()
 
@@ -114,15 +119,22 @@ class Scheduler:
             if state is None:
                 return False
 
-            if state.status != RequestStatus.WAITING:
-                return False
+            if state.status == RequestStatus.WAITING:
 
-            self.waiting_queue.remove(request_id)
+                self.waiting_queue.remove(request_id)
 
-            state.status = RequestStatus.CANCELLED
+                state.status = RequestStatus.CANCELLED
+                state.end_time = time.perf_counter()
 
-            state.end_time = time.perf_counter()
+                state.cancel_event.set()
+                state.done_event.set()
 
-            state.done_event.set()
+                return True
 
-            return True
+            if state.status == RequestStatus.RUNNING:
+
+                state.cancel_event.set()
+
+                return True
+
+            return False

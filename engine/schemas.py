@@ -60,5 +60,6 @@ class RequestState:
     error: Exception | None = None
     
     done_event: Event = field(default_factory=Event)
+    cancel_event: Event = field(default_factory=Event)
     
     
