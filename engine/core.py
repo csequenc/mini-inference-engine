@@ -1,6 +1,6 @@
 from engine.runner import InferenceRunner
 from engine.scheduler import Scheduler
-from engine.schemas import InferenceRequest
+from engine.schemas import InferenceRequest, RequestStatus
 import time
 from threading import Thread
 
@@ -95,7 +95,7 @@ class InferenceEngine:
             
     
     
-    def generate(self, request: InferenceRequest, timeout=30):
+    def generate(self, request, timeout=30):
 
         if not self.running:
             raise RuntimeError("Engine is not running")
@@ -106,6 +106,9 @@ class InferenceEngine:
 
         if not finished:
             raise TimeoutError("Request timed out")
+
+        if state.status == RequestStatus.CANCELLED:
+            raise RuntimeError("Request was cancelled")
 
         if state.error is not None:
             raise state.error

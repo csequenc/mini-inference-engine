@@ -102,3 +102,27 @@ class Scheduler:
             self.closed = True
 
             self.condition.notify_all()
+            
+    
+    
+    def cancel(self, request_id: str) -> bool:
+
+        with self.lock:
+
+            state = self.requests.get(request_id)
+
+            if state is None:
+                return False
+
+            if state.status != RequestStatus.WAITING:
+                return False
+
+            self.waiting_queue.remove(request_id)
+
+            state.status = RequestStatus.CANCELLED
+
+            state.end_time = time.perf_counter()
+
+            state.done_event.set()
+
+            return True
