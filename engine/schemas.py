@@ -1,8 +1,8 @@
+from __future__ import annotations
 from dataclasses import dataclass, field
 from uuid import uuid4
 from enum import Enum
 import time
-from __future__ import annotations
 from threading import Event
 
 
