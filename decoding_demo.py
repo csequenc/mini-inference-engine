@@ -27,23 +27,40 @@ input_ids = inputs["input_ids"]
 print("Input IDs:", input_ids)
 print("Input shape:", input_ids.shape)
 
+max_new_tokens = 20
+
+input_length = input_ids.shape[1]
+
 with torch.inference_mode():
 
-    outputs = model(
-        input_ids=input_ids,
-        use_cache=False
+    for _ in range(max_new_tokens):
+
+        outputs = model(
+            input_ids=input_ids,
+            use_cache=False
+        )
+
+        next_token_logits = outputs.logits[:, -1, :]
+
+        next_token = torch.argmax(
+            next_token_logits,
+            dim=-1,
+            keepdim=True
+        )
+
+        input_ids = torch.cat(
+            [input_ids, next_token],
+            dim=1
+        )
+
+        if next_token.item() == tokenizer.eos_token_id:
+            break
+
+generated_tokens = input_ids[0, input_length:]
+
+print(
+    tokenizer.decode(
+        generated_tokens,
+        skip_special_tokens=True
     )
-
-    logits = outputs.logits
-
-    next_token_logits = logits[:, -1, :]
-
-    next_token = torch.argmax(
-        next_token_logits,
-        dim=-1,
-        keepdim=True
-    )
-
-print("Logits shape:", logits.shape)
-print("Next token shape:", next_token.shape)
-print("Next token:", tokenizer.decode(next_token[0]))
+)
