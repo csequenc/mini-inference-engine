@@ -40,7 +40,10 @@ class InferenceEngine:
 
             self.scheduler.complete(state.request.request_id)
 
-            return response
+            if state.status == RequestStatus.CANCELLED:
+                print("Cancelled:", state.request.request_id)
+
+            return state
 
         except Exception as exc:
 
@@ -59,16 +62,17 @@ class InferenceEngine:
         while True:
 
             try:
-                response = self.step(block=True)
+                state = self.step(block=True)
 
             except Exception as exc:
                 print("Request failed:", exc)
                 continue
 
-            if response is None:
+            if state is None:
                 break
 
-            print("Completed:", response.request_id)
+            if state.status == RequestStatus.COMPLETED:
+                print("Completed:", state.request.request_id)
                 
     
     
