@@ -1,6 +1,6 @@
 # Mini Inference Engine
 
-A lightweight, CPU-compatible LLM inference and serving engine built with Python, PyTorch, Hugging Face Transformers, and FastAPI.
+A lightweight, CPU-compatible educational LLM serving engine built with Python, PyTorch, Hugging Face Transformers, and FastAPI. It implements concurrent request submission, FIFO scheduling, a single inference worker, cooperative cancellation, and standalone KV-cache experiments.
 
 Inspired by the architectural principles of vLLM and SGLang, this project explores request scheduling, concurrent request handling, model serving, cooperative cancellation, and KV-cached autoregressive decoding.
 
@@ -99,7 +99,7 @@ Example request body:
 }
 ```
 
-The response includes a unique request ID, generated text, input and output token counts, generation latency, total runner latency, and token throughput.
+The response includes a unique request ID, generated text, input and output token counts, generation latency, total runner latency, and token throughput. Runner latency excludes time spent waiting in the scheduler queue. The server accepts 1–256 new tokens per request (default: 50); the engine's default caller timeout is 30 seconds.
 
 ## KV Cache Benchmark
 
@@ -113,7 +113,8 @@ A standalone greedy decoding experiment compares autoregressive generation with 
 - Warm-up: Both decoding methods
 - Repetitions: Three per configuration
 - Reported latency: Median
-- Fixed generated token budgets
+- Fixed generated token budgets (EOS stopping disabled for the benchmark)
+- Default model loading precision; FP32 verification is a separate experiment
 
 | Tokens | Without cache | With cache | Speedup |
 |---:|---:|---:|---:|
@@ -135,7 +136,7 @@ These results measure standalone decoding performance, not end-to-end serving th
 
 Cached and uncached greedy decoding exhibited token divergence at generation step 29. Inspection of the corresponding logits revealed closely competing token scores and tied maximum values in the cached execution.
 
-A follow-up FP32 experiment investigated whether numerical precision contributed to this difference.
+At step 29, the uncached top logit was 27.375, with a top-two margin of 0.125; the cached path had four tied leading logits at 27.125. A follow-up FP32 run was reported to match all 30 generated tokens, supporting a precision-dependent explanation for this prompt (not a universal correctness proof).
 
 Consequently, the longer-generation benchmark results should not be interpreted as comparisons of strictly identical generated sequences.
 
@@ -151,7 +152,7 @@ Run the complete test suite:
 python -m unittest discover -s tests -v
 ```
 
-Latest verified local results:
+Recorded local test results (before final repository cleanup):
 
 | Test category | Passed |
 |---|---:|
@@ -195,6 +196,8 @@ mini-inference/
 - Streaming and cancellation are not exposed through the scheduled HTTP interface.
 - Request timeouts do not automatically cancel generation.
 - Request history is retained without automatic eviction.
+- The engine is intended for a single start/stop lifecycle; restart and concurrent lifecycle operations are not supported.
+- No authentication, bounded queue, or production load testing. Fresh dependency installation and Docker packaging are not verified.
 - Paged attention, custom GPU kernels, and distributed inference are outside the current scope.
 
 This is an educational inference systems project rather than a production-grade inference runtime.
